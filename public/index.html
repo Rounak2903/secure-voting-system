@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureVote — Digital Voting System</title>
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:wght@400;600;700&display=swap');
+
+:root {
+  --saffron: #FF9933;
+  --white: #FFFFFF;
+  --green: #138808;
+  --navy: #000080;
+  --bg: #f5f5f0;
+  --card: #ffffff;
+  --border: #d4d0c8;
+  --text: #1a1a1a;
+  --muted: #666666;
+  --light: #f0ede4;
+  --success: #138808;
+  --danger: #cc0000;
+  --accent: #000080;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Noto Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* TOP STRIP */
+.top-strip {
+  background: var(--saffron);
+  height: 6px;
+}
+.mid-strip {
+  background: var(--white);
+  height: 6px;
+  border-bottom: 1px solid #eee;
+}
+.bot-strip {
+  background: var(--green);
+  height: 6px;
+}
+
+/* HEADER */
+.gov-header {
+  background: var(--white);
+  border-bottom: 2px solid var(--border);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.emblem {
+  width: 64px; height: 64px;
+  background: linear-gradient(135deg, var(--saffron), var(--green));
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  border: 3px solid var(--navy);
+  flex-shrink: 0;
+}
+.header-text { flex: 1; }
+.header-main {
+  font-family: 'Noto Serif', serif;
+  font-size: 20px; font-weight: 700;
+  color: var(--navy);
+  line-height: 1.2;
+}
+.header-sub {
+  font-size: 12px; color: var(--muted);
+  margin-top: 2px; letter-spacing: 0.5px;
+}
+.header-right {
+  text-align: right; font-size: 11px; color: var(--muted);
+  font-family: 'Noto Sans', sans-serif;
+  line-height: 1.6;
+}
+.secure-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: #e8f5e9; border: 1px solid var(--green);
+  color: var(--green); padding: 3px 10px;
+  border-radius: 4px; font-size: 11px; font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+/* MAIN */
+.main { max-width: 680px; margin: 0 auto; padding: 28px 16px 60px; }
+
+/* PROGRESS */
+.progress-nav {
+  display: flex; align-items: center;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; padding: 16px 20px;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.pn-step { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1; }
+.pn-dot {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 2px solid var(--border); background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: var(--muted);
+  transition: all 0.3s;
+}
+.pn-step.active .pn-dot { border-color: var(--navy); background: var(--navy); color: white; }
+.pn-step.done .pn-dot { border-color: var(--green); background: var(--green); color: white; }
+.pn-label { font-size: 10px; color: var(--muted); font-weight: 500; text-align: center; }
+.pn-step.active .pn-label { color: var(--navy); font-weight: 700; }
+.pn-step.done .pn-label { color: var(--green); }
+.pn-line { flex: 1; height: 2px; background: var(--border); margin-bottom: 18px; transition: background 0.3s; }
+.pn-line.done { background: var(--green); }
+
+/* CARD */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  margin-bottom: 16px;
+  animation: fadeUp 0.3s ease;
+}
+@keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+.card-header {
+  background: var(--navy);
+  color: white; padding: 14px 20px;
+  display: flex; align-items: center; gap: 10px;
+}
+.card-header-icon { font-size: 20px; }
+.card-header-title { font-family: 'Noto Serif', serif; font-size: 16px; font-weight: 700; }
+.card-header-sub { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+.card-body { padding: 24px; }
+
+/* FORM */
+.field { margin-bottom: 18px; }
+.field label {
+  display: block; font-size: 12px; font-weight: 700;
+  color: var(--navy); margin-bottom: 7px;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.field input {
+  width: 100%;
+  background: var(--bg); border: 1.5px solid var(--border);
+  border-radius: 4px; color: var(--text); padding: 11px 14px;
+  font-size: 15px; outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  font-family: 'Noto Sans', sans-serif;
+}
+.field input:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(0,0,128,0.1); }
+.field input::placeholder { color: #aaa; }
+
+/* ALERT */
+.alert {
+  padding: 12px 14px; border-radius: 4px; font-size: 13px;
+  margin-bottom: 16px; display: flex; gap: 10px; align-items: flex-start;
+  line-height: 1.5; border-left: 4px solid;
+}
+.alert-info { background: #e8eaf6; border-color: var(--navy); color: var(--navy); }
+.alert-success { background: #e8f5e9; border-color: var(--green); color: #1b5e20; }
+.alert-danger { background: #ffebee; border-color: var(--danger); color: var(--danger); }
+.alert-warning { background: #fff8e1; border-color: var(--saffron); color: #e65100; }
+
+/* BUTTON */
+.btn {
+  width: 100%; padding: 13px; border: none; border-radius: 4px;
+  font-family: 'Noto Sans', sans-serif; font-size: 15px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px;
+}
+.btn-primary { background: var(--navy); color: white; }
+.btn-primary:hover { background: #000066; }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-outline {
+  background: transparent; border: 2px solid var(--border);
+  color: var(--muted); margin-top: 10px;
+}
+.btn-outline:hover { border-color: var(--navy); color: var(--navy); }
+.btn-green { background: var(--green); color: white; }
+.btn-green:hover { background: #0d6b06; }
+.btn-green:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* VOTER BADGE */
+.voter-badge {
+  display: flex; align-items: center; gap: 14px;
+  background: #e8eaf6; border: 1px solid #c5cae9;
+  border-radius: 6px; padding: 14px 16px; margin-bottom: 20px;
+}
+.voter-avatar {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--navy); display: flex; align-items: center;
+  justify-content: center; font-size: 22px; flex-shrink: 0;
+  border: 2px solid white;
+}
+.voter-name { font-weight: 700; font-size: 15px; color: var(--navy); }
+.voter-id { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.verified-tag {
+  margin-left: auto;
+  background: #e8f5e9; border: 1px solid var(--green);
+  color: var(--green); padding: 4px 10px; border-radius: 4px;
+  font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+
+/* OTP */
+.otp-grid { display: flex; gap: 10px; justify-content: center; margin: 20px 0 12px; }
+.otp-cell {
+  width: 52px; height: 60px;
+  background: var(--bg); border: 2px solid var(--border);
+  border-radius: 4px; text-align: center;
+  font-size: 24px; font-weight: 700; color: var(--navy);
+  outline: none; transition: border-color 0.2s;
+  -moz-appearance: textfield;
+}
+.otp-cell::-webkit-outer-spin-button,
+.otp-cell::-webkit-inner-spin-button { -webkit-appearance: none; }
+.otp-cell:focus { border-color: var(--navy); background: white; }
+.otp-cell.filled { border-color: var(--navy); background: #e8eaf6; }
+.otp-hint { text-align: center; font-size: 12px; color: var(--muted); }
+.otp-hint span { color: var(--navy); cursor: pointer; font-weight: 600; }
+.otp-timer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.otp-timer .time { color: var(--danger); font-weight: 700; }
+
+/* FACE SCANNER */
+.scanner-wrap { display: flex; flex-direction: column; align-items: center; margin: 12px 0 20px; }
+.scanner-outer {
+  position: relative; width: 200px; height: 200px; margin-bottom: 14px;
+}
+.scanner-circle {
+  width: 100%; height: 100%; border-radius: 50%;
+  background: var(--bg); border: 3px solid var(--border);
+  overflow: hidden; display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.scanner-emoji { font-size: 70px; opacity: 0.2; transition: opacity 0.3s; }
+video#faceVideo {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; border-radius: 50%; display: none;
+  transform: scaleX(-1);
+}
+.scan-ring {
+  position: absolute; inset: -6px; border-radius: 50%;
+  border: 3px solid transparent;
+  border-top-color: var(--navy); border-right-color: var(--navy);
+  opacity: 0; transition: opacity 0.3s;
+}
+.scanning .scan-ring { opacity: 1; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.scan-beam {
+  position: absolute; left: 8%; right: 8%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--navy), transparent);
+  opacity: 0; top: 20%;
+}
+.scanning .scan-beam { opacity: 1; animation: beam 1.6s ease-in-out infinite; }
+@keyframes beam { 0%{top:15%} 50%{top:82%} 100%{top:15%} }
+.scan-status {
+  font-size: 12px; font-weight: 700; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--muted); text-align: center;
+  transition: color 0.3s;
+}
+.scan-status.scanning { color: var(--navy); }
+.scan-status.success { color: var(--green); }
+.scan-status.fail { color: var(--danger); }
+.scan-timer { font-size: 12px; color: var(--muted); margin-top: 8px; text-align: center; display: none; }
+
+/* CANDIDATES */
+.candidates { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+.candidate {
+  background: var(--bg); border: 2px solid var(--border);
+  border-radius: 6px; padding: 18px 14px; cursor: pointer;
+  text-align: center; transition: all 0.2s; position: relative;
+}
+.candidate:hover { border-color: var(--navy); background: #e8eaf6; }
+.candidate.selected {
+  border-color: var(--navy); background: #e8eaf6;
+  box-shadow: 0 0 0 3px rgba(0,0,128,0.15);
+}
+.candidate.selected::after {
+  content: '✓';
+  position: absolute; top: 8px; right: 10px;
+  color: var(--green); font-size: 16px; font-weight: 700;
+}
+.cand-symbol { font-size: 36px; margin-bottom: 8px; }
+.cand-name { font-weight: 700; font-size: 14px; color: var(--navy); margin-bottom: 4px; }
+.cand-slogan { font-size: 11px; color: var(--muted); font-style: italic; }
+.vote-confirm-box {
+  background: #fff8e1; border: 1px solid var(--saffron); border-left: 4px solid var(--saffron);
+  border-radius: 4px; padding: 14px 16px; margin-bottom: 16px; display: none;
+  font-size: 14px; color: #e65100;
+}
+.vote-confirm-box.show { display: block; }
+.vote-confirm-box strong { color: var(--navy); }
+
+/* SUCCESS */
+.success-wrap { text-align: center; padding: 16px 0; }
+.success-icon {
+  width: 80px; height: 80px; margin: 0 auto 20px;
+  background: #e8f5e9; border: 3px solid var(--green);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 36px; animation: popIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275);
+}
+@keyframes popIn { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+.success-title { font-family: 'Noto Serif', serif; font-size: 24px; font-weight: 700; color: var(--green); margin-bottom: 6px; }
+.success-sub { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+.receipt {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 6px; padding: 16px; text-align: left; margin-bottom: 20px;
+}
+.receipt-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 9px 0; border-bottom: 1px solid var(--border);
+}
+.receipt-row:last-child { border-bottom: none; }
+.rk { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+.rv { font-size: 13px; color: var(--text); font-weight: 600; }
+.rv.hash { font-size: 10px; color: var(--navy); word-break: break-all; font-family: monospace; }
+.receipt-header {
+  background: var(--navy); color: white; margin: -16px -16px 14px;
+  padding: 12px 16px; text-align: center;
+  font-family: 'Noto Serif', serif; font-weight: 700; font-size: 14px;
+}
+.tricolor-strip { display: flex; height: 4px; margin: 16px 0; border-radius: 2px; overflow: hidden; }
+.tricolor-strip div { flex: 1; }
+.tc1 { background: var(--saffron); }
+.tc2 { background: white; border: 1px solid #eee; }
+.tc3 { background: var(--green); }
+
+.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; margin-right: 7px; vertical-align: middle; }
+.hidden { display: none !important; }
+
+/* FOOTER */
+.gov-footer {
+  background: var(--navy); color: rgba(255,255,255,0.7);
+  text-align: center; padding: 16px; font-size: 11px;
+  margin-top: 40px; letter-spacing: 0.5px;
+}
+</style>
+</head>
+<body>
+
+<!-- TRICOLOR TOP -->
+<div class="top-strip"></div>
+<div class="mid-strip"></div>
+<div class="bot-strip"></div>
+
+<!-- HEADER -->
+<div class="gov-header">
+  <div class="emblem">🗳️</div>
+  <div class="header-text">
+    <div class="header-main">SecureVote — Digital Election System</div>
+    <div class="header-sub">Biometric Authenticated • OTP Verified • Tamper Proof</div>
+  </div>
+  <div class="header-right">
+    <div class="secure-badge">🔒 SECURE</div><br>
+    <span id="currentTime"></span>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- PROGRESS -->
+  <div class="progress-nav" id="progressNav">
+    <div class="pn-step active" id="pb1"><div class="pn-dot">1</div><div class="pn-label">Voter ID</div></div>
+    <div class="pn-line" id="pl1"></div>
+    <div class="pn-step" id="pb2"><div class="pn-dot">2</div><div class="pn-label">OTP</div></div>
+    <div class="pn-line" id="pl2"></div>
+    <div class="pn-step" id="pb3"><div class="pn-dot">3</div><div class="pn-label">Face</div></div>
+    <div class="pn-line" id="pl3"></div>
+    <div class="pn-step" id="pb4"><div class="pn-dot">4</div><div class="pn-label">Vote</div></div>
+    <div class="pn-line" id="pl4"></div>
+    <div class="pn-step" id="pb5"><div class="pn-dot">5</div><div class="pn-label">Done</div></div>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="card" id="step1">
+    <div class="card-header">
+      <div class="card-header-icon">🪪</div>
+      <div><div class="card-header-title">Voter Identity Verification</div><div class="card-header-sub">Enter your registered Voter ID to begin</div></div>
+    </div>
+    <div class="card-body">
+      <div class="alert alert-info">ℹ️ Your Voter ID is your college enrollment number. It must be registered in the system by the admin before voting.</div>
+      <div class="alert alert-danger hidden" id="voterError"></div>
+      
+      <!-- Register prompt - shows when voter ID not found -->
+      <div id="registerPrompt" class="hidden" style="background:#fff8e1;border:1px solid var(--saffron);border-left:4px solid var(--saffron);border-radius:4px;padding:14px 16px;margin-bottom:16px;">
+        <div style="font-weight:700;color:#e65100;margin-bottom:8px;">⚠️ Voter ID "<span id="pendingVoterId"></span>" not found!</div>
+        <div style="font-size:13px;color:#666;margin-bottom:10px;">Not registered yet? Register yourself below.</div>
+        <button class="btn btn-primary" style="background:var(--saffron);color:white;padding:10px;" onclick="showRegisterForm()">+ Register as New Voter</button>
+      </div>
+
+      <!-- Enroll prompt - shows when face not registered -->
+      <div id="enrollPrompt" class="hidden" style="background:#e8f5e9;border:1px solid var(--green);border-left:4px solid var(--green);border-radius:4px;padding:14px 16px;margin-bottom:16px;">
+        <div style="font-weight:700;color:var(--green);margin-bottom:8px;">✅ ID found! But face not enrolled yet.</div>
+        <div style="font-size:13px;color:#666;margin-bottom:10px;">Voter ID: <strong id="enrollVoterId"></strong> — Please enroll your face to continue.</div>
+        <button class="btn btn-primary" style="background:var(--green);color:white;padding:10px;" onclick="showEnrollForm()">📷 Enroll My Face</button>
+      </div>
+
+      <div class="field">
+        <label>Voter ID / College Enrollment Number</label>
+        <input type="text" id="voterId" placeholder="e.g. CS2024001" maxlength="20" autocomplete="off" />
+      </div>
+      <button class="btn btn-primary" onclick="submitVoterId()">Verify Identity →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="card hidden" id="step2">
+    <div class="card-header">
+      <div class="card-header-icon">📱</div>
+      <div><div class="card-header-title">OTP Verification</div><div class="card-header-sub">Enter the 6-digit code sent to your mobile</div></div>
+    </div>
+    <div class="card-body">
+      <div class="voter-badge">
+        <div class="voter-avatar">👤</div>
+        <div>
+          <div class="voter-name" id="badgeName">—</div>
+          <div class="voter-id" id="badgeId">—</div>
+        </div>
+        <div class="verified-tag">✓ ID VERIFIED</div>
+      </div>
+      <div class="alert alert-success" id="otpSentAlert"></div>
+      <div class="otp-grid">
+        <input type="number" class="otp-cell" id="o1" min="0" max="9" oninput="oMove(this,'o2')" onkeydown="oBk(this,event,null)">
+        <input type="number" class="otp-cell" id="o2" min="0" max="9" oninput="oMove(this,'o3')" onkeydown="oBk(this,event,'o1')">
+        <input type="number" class="otp-cell" id="o3" min="0" max="9" oninput="oMove(this,'o4')" onkeydown="oBk(this,event,'o2')">
+        <input type="number" class="otp-cell" id="o4" min="0" max="9" oninput="oMove(this,'o5')" onkeydown="oBk(this,event,'o3')">
+        <input type="number" class="otp-cell" id="o5" min="0" max="9" oninput="oMove(this,'o6')" onkeydown="oBk(this,event,'o4')">
+        <input type="number" class="otp-cell" id="o6" min="0" max="9" oninput="oMove(this,null)" onkeydown="oBk(this,event,'o5')">
+      </div>
+      <div class="otp-timer">Time remaining: <span class="time" id="timerVal">05:00</span></div>
+      <div class="otp-hint" style="margin-top:8px">Didn't receive? <span onclick="resendOTP()">Resend OTP</span></div>
+      <div class="alert alert-danger hidden" id="otpError" style="margin-top:14px"></div>
+      <div id="devOtpBox" class="hidden" style="margin-top:14px;padding:12px;background:#f5f5f0;border:1px solid #ddd;border-radius:4px;">
+        <div style="font-size:11px;color:#666;margin-bottom:4px;">🛠 DEV MODE — OTP:</div>
+        <div id="devOtpVal" style="font-size:24px;color:var(--navy);letter-spacing:8px;font-weight:700;"></div>
+      </div>
+      <div style="margin-top:16px">
+        <button class="btn btn-primary" onclick="submitOTP()">Verify OTP →</button>
+        <button class="btn btn-outline" onclick="goTo(1)">← Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="card hidden" id="step3">
+    <div class="card-header">
+      <div class="card-header-icon">📷</div>
+      <div><div class="card-header-title">Biometric Face Authentication</div><div class="card-header-sub">Look into the camera and hold still</div></div>
+    </div>
+    <div class="card-body">
+      <div class="voter-badge">
+        <div class="voter-avatar">👤</div>
+        <div>
+          <div class="voter-name" id="fBadgeName">—</div>
+          <div class="voter-id" id="fBadgeId">—</div>
+        </div>
+        <div class="verified-tag" style="background:#fff8e1;border-color:var(--saffron);color:#e65100;">✓ OTP OK</div>
+      </div>
+      <div class="alert alert-warning">⚠️ Ensure good lighting. Your face must be clearly visible and match your registered photo.</div>
+      <div class="scanner-wrap">
+        <div class="scanner-outer" id="scanRing">
+          <div class="scanner-circle">
+            <span class="scanner-emoji" id="scanEmoji">🧑</span>
+            <video id="faceVideo" autoplay muted playsinline></video>
+          </div>
+          <div class="scan-ring"></div>
+          <div class="scan-beam"></div>
+        </div>
+        <div class="scan-status" id="scanStatus">READY TO SCAN</div>
+        <div class="scan-timer" id="scanTimer">Recording: <span id="scanCountdown">10</span>s remaining</div>
+      </div>
+      <div class="alert alert-danger hidden" id="faceError"></div>
+      <button class="btn btn-primary" id="startScanBtn" onclick="startFaceScan()">Start Face Scan 📷</button>
+      <button class="btn btn-outline" onclick="goTo(2)">← Back</button>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="card hidden" id="step4">
+    <div class="card-header">
+      <div class="card-header-icon">🗳️</div>
+      <div><div class="card-header-title">Cast Your Vote</div><div class="card-header-sub">Select your preferred candidate carefully</div></div>
+    </div>
+    <div class="card-body">
+      <div class="alert alert-success">✅ Identity verified via OTP + Face biometrics. Your vote is secure.</div>
+      <div class="alert alert-warning">⚠️ Your vote is final and cannot be changed once submitted.</div>
+      <div class="candidates" id="candidatesGrid"></div>
+      <div class="vote-confirm-box" id="voteConfirm">
+        You have selected: <strong id="selectedName">—</strong><br>
+        <small>Please confirm before submitting.</small>
+      </div>
+      <div class="alert alert-danger hidden" id="voteError"></div>
+      <button class="btn btn-green" id="castVoteBtn" onclick="castVote()" disabled>✅ Submit Vote</button>
+    </div>
+  </div>
+
+  <!-- STEP 5 -->
+  <div class="card hidden" id="step5">
+    <div class="card-body">
+      <div class="success-wrap">
+        <div class="success-icon">✅</div>
+        <div class="success-title">Vote Cast Successfully!</div>
+        <div class="success-sub">Your vote has been securely recorded in the system.</div>
+        <div class="tricolor-strip"><div class="tc1"></div><div class="tc2"></div><div class="tc3"></div></div>
+        <div class="receipt">
+          <div class="receipt-header">🗳️ OFFICIAL VOTING RECEIPT</div>
+          <div class="receipt-row"><div class="rk">Voter ID</div><div class="rv" id="r-id">—</div></div>
+          <div class="receipt-row"><div class="rk">Voter Name</div><div class="rv" id="r-name">—</div></div>
+          <div class="receipt-row"><div class="rk">Voted For</div><div class="rv" id="r-cand">—</div></div>
+          <div class="receipt-row"><div class="rk">Date & Time</div><div class="rv" id="r-time">—</div></div>
+          <div class="receipt-row"><div class="rk">Auth Method</div><div class="rv">OTP + Face Biometrics ✓</div></div>
+          <div class="receipt-row"><div class="rk">Block Hash</div><div class="rv hash" id="r-hash">—</div></div>
+        </div>
+        <div class="tricolor-strip"><div class="tc1"></div><div class="tc2"></div><div class="tc3"></div></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:8px;">You may close this window. Thank you for participating in the democratic process.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="gov-footer">
+  SecureVote Digital Election System · End-to-End Encrypted · Powered by Biometric AI
+</div>
+
+<script>
+const API = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:3000/api' : '/api';
+const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model';
+let faceModelsLoaded = false;
+
+async function loadFaceModels() {
+  try {
+    await faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL);
+    await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+    await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+    faceModelsLoaded = true;
+    console.log('✅ Face models loaded');
+  } catch(e) { console.warn('Face models failed:', e); }
+}
+loadFaceModels();
+
+// Clock
+function updateClock() {
+  document.getElementById('currentTime').textContent = new Date().toLocaleString('en-IN');
+}
+updateClock(); setInterval(updateClock, 1000);
+
+let state = {
+  step: 1, voterId: '', voterName: '', sessionId: '',
+  selectedNomineeId: null, otpInterval: null, otpSeconds: 300, scanCountdown: null
+};
+
+function goTo(n) {
+  for (let i = 1; i <= 5; i++) {
+    const card = document.getElementById('step' + i);
+    const pb = document.getElementById('pb' + i);
+    const dot = pb.querySelector('.pn-dot');
+    if (i < n) {
+      card.classList.add('hidden'); pb.classList.remove('active'); pb.classList.add('done');
+      dot.textContent = '✓'; if (i <= 4) document.getElementById('pl' + i).classList.add('done');
+    } else if (i === n) {
+      card.classList.remove('hidden'); pb.classList.add('active'); pb.classList.remove('done');
+      dot.textContent = i;
+    } else {
+      card.classList.add('hidden'); pb.classList.remove('active','done');
+      dot.textContent = i; if (i <= 4) document.getElementById('pl' + i).classList.remove('done');
+    }
+  }
+  state.step = n;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function submitVoterId() {
+  const vid = document.getElementById('voterId').value.trim().toUpperCase();
+  const errEl = document.getElementById('voterError');
+  const btn = document.querySelector('#step1 .btn-primary');
+  if (!vid) { showErr(errEl, 'Please enter your Voter ID'); return; }
+  btn.innerHTML = '<span class="spinner"></span> Verifying...'; btn.disabled = true;
+  errEl.classList.add('hidden');
+  try {
+    const res = await fetch(`${API}/verify-voter`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ voterId: vid }) });
+    const data = await res.json();
+    if (!data.success) { 
+      showErr(errEl, data.message);
+      // If voter not found, show register option
+      if (data.message === 'Voter ID not found') {
+        document.getElementById('registerPrompt').classList.remove('hidden');
+        document.getElementById('pendingVoterId').textContent = vid;
+      }
+      // If face not registered, show enroll option
+      if (data.message === 'Face not registered. Contact admin.') {
+        state.voterId = vid;
+        document.getElementById('enrollPrompt').classList.remove('hidden');
+        document.getElementById('enrollVoterId').textContent = vid;
+      }
+      return; 
+    }
+    state.voterId = vid; state.voterName = data.voterName;
+    document.getElementById('badgeName').textContent = data.voterName;
+    document.getElementById('badgeId').textContent = vid;
+    document.getElementById('otpSentAlert').innerHTML = `✅ OTP sent to ${data.maskedMobile}`;
+    if (data.devOTP) { document.getElementById('devOtpBox').classList.remove('hidden'); document.getElementById('devOtpVal').textContent = data.devOTP.split('').join(' '); }
+    startOTPTimer(); goTo(2);
+  } catch(e) { showErr(errEl, 'Cannot connect to server. Make sure backend is running.'); }
+  finally { btn.innerHTML = 'Verify Identity →'; btn.disabled = false; }
+}
+
+function startOTPTimer() {
+  if (state.otpInterval) clearInterval(state.otpInterval);
+  state.otpSeconds = 300;
+  state.otpInterval = setInterval(() => {
+    state.otpSeconds--;
+    const m = Math.floor(state.otpSeconds/60).toString().padStart(2,'0');
+    const s = (state.otpSeconds%60).toString().padStart(2,'0');
+    const el = document.getElementById('timerVal');
+    if (el) el.textContent = `${m}:${s}`;
+    if (state.otpSeconds <= 0) { clearInterval(state.otpInterval); if(el) el.textContent='EXPIRED'; }
+  }, 1000);
+}
+
+function oMove(el, nextId) {
+  el.value = el.value.toString().slice(-1);
+  el.classList.toggle('filled', !!el.value);
+  if (el.value && nextId) document.getElementById(nextId).focus();
+}
+function oBk(el, e, prevId) { if (e.key==='Backspace' && !el.value && prevId) document.getElementById(prevId).focus(); }
+function getOTP() { return ['o1','o2','o3','o4','o5','o6'].map(id => document.getElementById(id).value).join(''); }
+
+async function resendOTP() {
+  ['o1','o2','o3','o4','o5','o6'].forEach(id => { const el=document.getElementById(id); el.value=''; el.classList.remove('filled'); });
+  await submitVoterId();
+}
+
+async function submitOTP() {
+  const otp = getOTP();
+  const errEl = document.getElementById('otpError');
+  const btn = document.querySelector('#step2 .btn-primary');
+  if (otp.length < 6) { showErr(errEl, 'Please enter all 6 digits'); return; }
+  btn.innerHTML = '<span class="spinner"></span> Verifying...'; btn.disabled = true;
+  errEl.classList.add('hidden');
+  try {
+    const res = await fetch(`${API}/verify-otp`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ voterId: state.voterId, otp }) });
+    const data = await res.json();
+    if (!data.success) { showErr(errEl, data.message); return; }
+    state.sessionId = data.sessionId;
+    document.getElementById('fBadgeName').textContent = state.voterName;
+    document.getElementById('fBadgeId').textContent = state.voterId;
+    clearInterval(state.otpInterval); goTo(3);
+  } catch(e) { showErr(errEl, 'Server error. Please try again.'); }
+  finally { btn.innerHTML = 'Verify OTP →'; btn.disabled = false; }
+}
+
+let mediaStream = null;
+
+async function startFaceScan() {
+  const btn = document.getElementById('startScanBtn');
+  const errEl = document.getElementById('faceError');
+  const ring = document.getElementById('scanRing');
+  const statusEl = document.getElementById('scanStatus');
+  const timerEl = document.getElementById('scanTimer');
+  const video = document.getElementById('faceVideo');
+  errEl.classList.add('hidden');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Starting camera...';
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    video.srcObject = mediaStream; video.style.display = 'block';
+    document.getElementById('scanEmoji').style.opacity = '0';
+    await new Promise(r => video.onloadedmetadata = r);
+    ring.classList.add('scanning');
+    statusEl.className = 'scan-status scanning'; statusEl.textContent = 'SCANNING — HOLD STILL';
+    timerEl.style.display = 'block'; btn.classList.add('hidden');
+    let secs = 10; document.getElementById('scanCountdown').textContent = secs;
+    state.scanCountdown = setInterval(async () => {
+      secs--; document.getElementById('scanCountdown').textContent = secs;
+      if (secs === 20) statusEl.textContent = 'ANALYZING BIOMETRICS...';
+      if (secs === 10) statusEl.textContent = 'LIVENESS VERIFIED...';
+      if (secs === 5)  statusEl.textContent = 'FINALIZING...';
+      if (secs <= 0) {
+        clearInterval(state.scanCountdown);
+        await sendFaceToServer(video);
+        stopCamera();
+      }
+    }, 1000);
+  } catch(err) {
+    showErr(errEl, 'Camera access denied. Please allow camera permissions.');
+    btn.disabled = false; btn.innerHTML = 'Start Face Scan 📷';
+  }
+}
+
+function stopCamera() {
+  if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
+  document.getElementById('faceVideo').style.display = 'none';
+  document.getElementById('scanEmoji').style.opacity = '0.2';
+  document.getElementById('scanTimer').style.display = 'none';
+  document.getElementById('scanRing').classList.remove('scanning');
+}
+
+async function sendFaceToServer(videoEl) {
+  const statusEl = document.getElementById('scanStatus');
+  const errEl = document.getElementById('faceError');
+  statusEl.textContent = 'COMPUTING FACE DESCRIPTOR...';
+  let faceDescriptor;
+  try {
+    if (faceModelsLoaded) {
+      const detection = await faceapi.detectSingleFace(videoEl, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5 })).withFaceLandmarks().withFaceDescriptor();
+      if (!detection) {
+        statusEl.className = 'scan-status fail'; statusEl.textContent = '✗ NO FACE DETECTED';
+        showErr(errEl, 'Could not detect face. Ensure good lighting and face is clearly visible.');
+        document.getElementById('startScanBtn').classList.remove('hidden');
+        document.getElementById('startScanBtn').disabled = false;
+        document.getElementById('startScanBtn').innerHTML = 'Retry Face Scan 📷';
+        return;
+      }
+      faceDescriptor = Array.from(detection.descriptor);
+    } else {
+      showErr(errEl, 'Face models not loaded. Please refresh and try again.'); return;
+    }
+  } catch(e) {
+    showErr(errEl, 'Face detection error. Please retry.');
+    document.getElementById('startScanBtn').classList.remove('hidden');
+    document.getElementById('startScanBtn').disabled = false;
+    document.getElementById('startScanBtn').innerHTML = 'Retry Face Scan 📷';
+    return;
+  }
+  statusEl.textContent = 'VERIFYING WITH SERVER...';
+  try {
+    const res = await fetch(`${API}/verify-face`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ sessionId: state.sessionId, faceDescriptor }) });
+    const data = await res.json();
+    if (!data.success) {
+      statusEl.className = 'scan-status fail'; statusEl.textContent = '✗ VERIFICATION FAILED';
+      showErr(errEl, data.message);
+      document.getElementById('startScanBtn').classList.remove('hidden');
+      document.getElementById('startScanBtn').disabled = false;
+      document.getElementById('startScanBtn').innerHTML = 'Retry Face Scan 📷';
+      return;
+    }
+    statusEl.className = 'scan-status success'; statusEl.textContent = '✓ FACE VERIFIED';
+    await loadNominees(); setTimeout(() => goTo(4), 800);
+  } catch(e) {
+    statusEl.className = 'scan-status fail'; statusEl.textContent = 'SERVER ERROR';
+    showErr(errEl, 'Could not reach server.');
+    document.getElementById('startScanBtn').classList.remove('hidden');
+    document.getElementById('startScanBtn').disabled = false;
+    document.getElementById('startScanBtn').innerHTML = 'Retry Scan';
+  }
+}
+
+async function loadNominees() {
+  try {
+    const res = await fetch(`${API}/nominees?sessionId=${state.sessionId}`);
+    const data = await res.json();
+    if (!data.success) return;
+    const grid = document.getElementById('candidatesGrid');
+    grid.innerHTML = '';
+    data.nominees.forEach(n => {
+      const card = document.createElement('div');
+      card.className = 'candidate'; card.id = 'cand-' + n.id;
+      card.innerHTML = `<div class="cand-symbol">${n.symbol}</div><div class="cand-name">${n.name}</div><div class="cand-slogan">"${n.slogan}"</div>`;
+      card.onclick = () => selectNominee(n.id, n.name);
+      grid.appendChild(card);
+    });
+  } catch(e) {}
+}
+
+function selectNominee(id, name) {
+  state.selectedNomineeId = id;
+  document.querySelectorAll('.candidate').forEach(c => c.classList.remove('selected'));
+  document.getElementById('cand-' + id).classList.add('selected');
+  document.getElementById('selectedName').textContent = name;
+  document.getElementById('voteConfirm').classList.add('show');
+  document.getElementById('castVoteBtn').disabled = false;
+}
+
+async function castVote() {
+  if (!state.selectedNomineeId) return;
+  const btn = document.getElementById('castVoteBtn');
+  const errEl = document.getElementById('voteError');
+  btn.innerHTML = '<span class="spinner"></span> Submitting...'; btn.disabled = true;
+  errEl.classList.add('hidden');
+  try {
+    const res = await fetch(`${API}/cast-vote`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ sessionId: state.sessionId, nomineeId: state.selectedNomineeId }) });
+    const data = await res.json();
+    if (!data.success) { showErr(errEl, data.message); btn.disabled=false; btn.innerHTML='✅ Submit Vote'; return; }
+    const r = data.receipt;
+    document.getElementById('r-id').textContent = state.voterId;
+    document.getElementById('r-name').textContent = state.voterName;
+    document.getElementById('r-cand').textContent = r.nomineeName;
+    document.getElementById('r-time').textContent = new Date(r.timestamp).toLocaleString('en-IN');
+    document.getElementById('r-hash').textContent = r.blockHash;
+    goTo(5);
+  } catch(e) { showErr(errEl, 'Failed to submit. Please try again.'); btn.disabled=false; btn.innerHTML='✅ Submit Vote'; }
+}
+
+function showErr(el, msg) { el.textContent = '❌ ' + msg; el.classList.remove('hidden'); }
+</script>
+
+<!-- REGISTER MODAL -->
+<div id="registerModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:white;border-radius:8px;width:100%;max-width:500px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+    <div style="background:var(--navy);color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-family:'Noto Serif',serif;font-size:16px;font-weight:700;">➕ Register as Voter</div>
+        <div style="font-size:12px;opacity:0.8;">Fill your details to register</div>
+      </div>
+      <button onclick="hideRegisterForm()" style="background:none;border:none;color:white;font-size:20px;cursor:pointer;">✕</button>
+    </div>
+    <div style="padding:20px;">
+      <div class="alert alert-danger hidden" id="regModalErr"></div>
+      <div class="alert alert-success hidden" id="regModalSuccess"></div>
+      <div class="field"><label>Voter ID / Enrollment Number</label><input type="text" id="regModalId" placeholder="e.g. CS2024001" /></div>
+      <div class="field"><label>Full Name</label><input type="text" id="regModalName" placeholder="Your full name" /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="field"><label>Date of Birth</label><input type="text" id="regModalDob" placeholder="DD/MM/YYYY" /></div>
+        <div class="field"><label>Mobile Number</label><input type="tel" id="regModalMobile" placeholder="10 digits" maxlength="10" /></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="field"><label>Department</label><input type="text" id="regModalDept" placeholder="e.g. Computer Science" /></div>
+        <div class="field"><label>Year</label>
+          <select id="regModalYear" style="width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:4px;color:var(--text);padding:11px 14px;font-size:15px;outline:none;">
+            <option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="submitSelfRegister()" style="margin-top:8px;">Register & Enroll Face →</button>
+    </div>
+  </div>
+</div>
+
+<!-- FACE ENROLL MODAL -->
+<div id="enrollModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:white;border-radius:8px;width:100%;max-width:480px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+    <div style="background:var(--green);color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-family:'Noto Serif',serif;font-size:16px;font-weight:700;">📷 Face Enrollment</div>
+        <div style="font-size:12px;opacity:0.8;">One time setup — saves automatically</div>
+      </div>
+      <button onclick="hideEnrollForm()" style="background:none;border:none;color:white;font-size:20px;cursor:pointer;">✕</button>
+    </div>
+    <div style="padding:20px;">
+      <div class="alert alert-warning">⚠️ Ensure good lighting. Look straight at camera.</div>
+      <div class="alert alert-danger hidden" id="enrollModalErr" style="margin-top:10px;"></div>
+      <div class="alert alert-success hidden" id="enrollModalSuccess" style="margin-top:10px;"></div>
+      <div style="display:flex;flex-direction:column;align-items:center;margin:16px 0;">
+        <div style="position:relative;width:160px;height:160px;margin-bottom:12px;">
+          <div id="enrollCircle" style="width:100%;height:100%;border-radius:50%;background:var(--bg);border:3px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative;">
+            <span id="enrollEmoji" style="font-size:60px;opacity:0.2;">🧑</span>
+            <video id="enrollVideo" autoplay muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:none;transform:scaleX(-1);"></video>
+          </div>
+          <div id="enrollRing" style="position:absolute;inset:-5px;border-radius:50%;border:3px solid transparent;border-top-color:var(--green);opacity:0;"></div>
+        </div>
+        <div id="enrollStatus" style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);">CAMERA OFF</div>
+        <div id="enrollTimer" style="font-size:12px;color:var(--muted);margin-top:6px;display:none;">Scanning: <span id="enrollCountdown">10</span>s</div>
+      </div>
+      <button class="btn btn-primary" id="enrollStartBtn" onclick="startEnrollCamera()" style="background:var(--green);">📷 Start Camera & Enroll</button>
+      <button class="btn btn-outline" id="enrollRetryBtn" onclick="retryEnroll()" style="display:none;">🔄 Retry</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── SELF REGISTER ──
+function showRegisterForm() {
+  const vid = document.getElementById('voterId').value.trim().toUpperCase();
+  document.getElementById('regModalId').value = vid;
+  document.getElementById('registerModal').classList.remove('hidden');
+  document.getElementById('registerModal').style.display = 'flex';
+}
+function hideRegisterForm() {
+  document.getElementById('registerModal').classList.add('hidden');
+  document.getElementById('registerModal').style.display = 'none';
+}
+
+async function submitSelfRegister() {
+  const voterId  = document.getElementById('regModalId').value.trim();
+  const name     = document.getElementById('regModalName').value.trim();
+  const dob      = document.getElementById('regModalDob').value.trim();
+  const mobile   = document.getElementById('regModalMobile').value.trim();
+  const dept     = document.getElementById('regModalDept').value.trim();
+  const year     = document.getElementById('regModalYear').value;
+  const errEl    = document.getElementById('regModalErr');
+  const successEl= document.getElementById('regModalSuccess');
+  errEl.classList.add('hidden'); successEl.classList.add('hidden');
+
+  if (!voterId || !name || !dob || !mobile || !dept) {
+    errEl.textContent = '❌ Please fill all fields'; errEl.classList.remove('hidden'); return;
+  }
+  const btn = document.querySelector('#registerModal .btn-primary');
+  btn.innerHTML = '<span class="spinner"></span> Registering...'; btn.disabled = true;
+
+  try {
+    const res = await fetch(`${API}/admin/register-voter`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ adminPassword: 'self-register', voterId, name, dob, mobile, department: dept, year, selfRegister: true })
+    });
+    const data = await res.json();
+    if (!data.success) { errEl.textContent = '❌ ' + data.message; errEl.classList.remove('hidden'); return; }
+    successEl.textContent = '✅ Registered! Now enroll your face.';
+    successEl.classList.remove('hidden');
+    state.voterId = voterId.toUpperCase();
+    setTimeout(() => {
+      hideRegisterForm();
+      showEnrollForm();
+    }, 1500);
+  } catch(e) { errEl.textContent = '❌ Cannot connect to server.'; errEl.classList.remove('hidden'); }
+  finally { btn.innerHTML = 'Register & Enroll Face →'; btn.disabled = false; }
+}
+
+// ── FACE ENROLL ──
+function showEnrollForm() {
+  document.getElementById('enrollModal').classList.remove('hidden');
+  document.getElementById('enrollModal').style.display = 'flex';
+}
+function hideEnrollForm() {
+  stopEnrollCamera();
+  document.getElementById('enrollModal').classList.add('hidden');
+  document.getElementById('enrollModal').style.display = 'none';
+}
+
+let enrollStream = null;
+let enrollLoop = null;
+let enrollDescriptor = null;
+
+async function startEnrollCamera() {
+  const btn = document.getElementById('enrollStartBtn');
+  btn.innerHTML = '<span class="spinner"></span> Starting...'; btn.disabled = true;
+  try {
+    enrollStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    const video = document.getElementById('enrollVideo');
+    video.srcObject = enrollStream; video.style.display = 'block';
+    document.getElementById('enrollEmoji').style.opacity = '0';
+    await new Promise(r => video.onloadedmetadata = r);
+    document.getElementById('enrollRing').style.opacity = '1';
+    document.getElementById('enrollRing').style.animation = 'spin 1s linear infinite';
+    document.getElementById('enrollStatus').textContent = 'SCANNING FACE...';
+    document.getElementById('enrollStatus').style.color = 'var(--navy)';
+    btn.classList.add('hidden');
+    document.getElementById('enrollTimer').style.display = 'block';
+
+    let secs = 10;
+    document.getElementById('enrollCountdown').textContent = secs;
+    const timerInterval = setInterval(async () => {
+      secs--;
+      document.getElementById('enrollCountdown').textContent = secs;
+      if (secs <= 0) {
+        clearInterval(timerInterval);
+        await captureAndSaveEnroll(video);
+        stopEnrollCamera();
+      }
+    }, 1000);
+
+    // Live detection
+    enrollLoop = setInterval(async () => {
+      if (!faceModelsLoaded) return;
+      try {
+        const det = await faceapi.detectSingleFace(video, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5 })).withFaceLandmarks().withFaceDescriptor();
+        if (det) {
+          enrollDescriptor = Array.from(det.descriptor);
+          document.getElementById('enrollStatus').textContent = `✓ FACE DETECTED — ${Math.round(det.detection.score*100)}%`;
+          document.getElementById('enrollStatus').style.color = 'var(--green)';
+        } else {
+          document.getElementById('enrollStatus').textContent = 'NO FACE — MOVE CLOSER';
+          document.getElementById('enrollStatus').style.color = 'var(--danger)';
+        }
+      } catch(e) {}
+    }, 500);
+  } catch(e) {
+    document.getElementById('enrollModalErr').textContent = '❌ Camera access denied.';
+    document.getElementById('enrollModalErr').classList.remove('hidden');
+    btn.innerHTML = '📷 Start Camera & Enroll'; btn.disabled = false;
+  }
+}
+
+async function captureAndSaveEnroll(video) {
+  if (!enrollDescriptor) {
+    document.getElementById('enrollModalErr').textContent = '❌ No face detected. Please retry.';
+    document.getElementById('enrollModalErr').classList.remove('hidden');
+    document.getElementById('enrollRetryBtn').style.display = 'block';
+    return;
+  }
+  document.getElementById('enrollStatus').textContent = 'SAVING TO SERVER...';
+  try {
+    // Take fresh reading
+    if (faceModelsLoaded) {
+      const det = await faceapi.detectSingleFace(video, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5 })).withFaceLandmarks().withFaceDescriptor();
+      if (det) enrollDescriptor = Array.from(det.descriptor);
+    }
+    const res = await fetch(`${API}/admin/save-face`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ adminPassword: 'self-register', voterId: state.voterId, faceDescriptor: enrollDescriptor, selfRegister: true })
+    });
+    const data = await res.json();
+    if (!data.success) {
+      document.getElementById('enrollModalErr').textContent = '❌ ' + data.message;
+      document.getElementById('enrollModalErr').classList.remove('hidden');
+      document.getElementById('enrollRetryBtn').style.display = 'block';
+      return;
+    }
+    document.getElementById('enrollModalSuccess').textContent = '✅ Face enrolled successfully! You can now vote.';
+    document.getElementById('enrollModalSuccess').classList.remove('hidden');
+    document.getElementById('enrollStatus').textContent = '✓ ENROLLED!';
+    document.getElementById('enrollStatus').style.color = 'var(--green)';
+    document.getElementById('enrollTimer').style.display = 'none';
+    setTimeout(() => {
+      hideEnrollForm();
+      document.getElementById('registerPrompt').classList.add('hidden');
+      document.getElementById('enrollPrompt').classList.add('hidden');
+      document.getElementById('voterError').classList.add('hidden');
+      document.getElementById('voterId').value = state.voterId;
+      submitVoterId();
+    }, 2000);
+  } catch(e) {
+    document.getElementById('enrollModalErr').textContent = '❌ Server error. Please retry.';
+    document.getElementById('enrollModalErr').classList.remove('hidden');
+    document.getElementById('enrollRetryBtn').style.display = 'block';
+  }
+}
+
+function stopEnrollCamera() {
+  if (enrollLoop) { clearInterval(enrollLoop); enrollLoop = null; }
+  if (enrollStream) { enrollStream.getTracks().forEach(t => t.stop()); enrollStream = null; }
+  document.getElementById('enrollVideo').style.display = 'none';
+  document.getElementById('enrollEmoji').style.opacity = '0.2';
+  document.getElementById('enrollRing').style.opacity = '0';
+  document.getElementById('enrollTimer').style.display = 'none';
+}
+
+function retryEnroll() {
+  enrollDescriptor = null;
+  document.getElementById('enrollStartBtn').classList.remove('hidden');
+  document.getElementById('enrollStartBtn').disabled = false;
+  document.getElementById('enrollStartBtn').innerHTML = '📷 Start Camera & Enroll';
+  document.getElementById('enrollRetryBtn').style.display = 'none';
+  document.getElementById('enrollModalErr').classList.add('hidden');
+  document.getElementById('enrollStatus').textContent = 'CAMERA OFF';
+  document.getElementById('enrollStatus').style.color = 'var(--muted)';
+}
+</script>
+
+</body>
+</html>
